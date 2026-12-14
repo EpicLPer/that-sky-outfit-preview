@@ -359,7 +359,12 @@ function expOpacity(mesh) {
 function expCollectParts() {
   const parts = [];
   if (outfitGroup) {
-    outfitGroup.traverse(o => { if (o.isMesh && o.geometry) parts.push(o); });
+    outfitGroup.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      // 影子替身（shadowGroup 内不可见、仅用于投影的静态网格）不是服装部件，不应进入导出。
+      if (o.userData && o.userData.shadowStandIn) return;
+      parts.push(o);
+    });
   }
   return parts;
 }

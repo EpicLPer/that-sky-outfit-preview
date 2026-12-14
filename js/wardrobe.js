@@ -206,6 +206,96 @@ async function buildPartFor(item, canSkin, boneCount, geo) {
   return buildPartMaterial(def, canSkin, boneCount || 0, { lightMap, emissive, opacity, transparent, sparkle, flowTrail, flowSpeed, flowColor, clothWave, depthWrite: !transparent });
 }
 
+/* ---------- Single-sided items (mirrorX) ---------- */
+// A handful of earrings/hats are authored as one side only.  The official
+// wardrobe mirrors the mesh and remaps its skinning from L_* to R_* bones;
+// simply scaling a second copy by -1 would leave both copies following the
+// left side.  Keep the mirrored geometry local to the browser.
+function mirroredBoneMap(skeletonBones) {
+  const byName = new Map();
+  const opposite = new Map();
+  for (let i = 0; i < skeletonBones.length; i++) {
+    byName.set(skeletonBones[i].name, i);
+  }
+  for (const [name, index] of byName) {
+    let target = '';
+    if (name.startsWith('L_')) target = 'R_' + name.slice(2);
+    else if (name.startsWith('R_')) target = 'L_' + name.slice(2);
+    if (target && byName.has(target)) opposite.set(index, byName.get(target));
+  }
+  return opposite;
+}
+
+function buildMirroredGeometry(geo, skeletonBones) {
+  const mirrored = geo.clone();
+  const position = mirrored.attributes.position;
+  if (position) {
+    for (let i = 0; i < position.count; i++) position.setX(i, -position.getX(i));
+    position.needsUpdate = true;
+  }
+  const normal = mirrored.attributes.normal;
+  if (normal) {
+    for (let i = 0; i < normal.count; i++) normal.setX(i, -normal.getX(i));
+    normal.needsUpdate = true;
+  }
+  const boneIndices = mirrored.attributes.boneIndices;
+  if (boneIndices && skeletonBones && skeletonBones.length) {
+    const opposite = mirroredBoneMap(skeletonBones);
+    for (let i = 0; i < boneIndices.count; i++) {
+      for (let k = 0; k < 4; k++) {
+        const original = boneIndices.getComponent(i, k);
+        const swapped = opposite.get(original);
+        if (swapped !== undefined) boneIndices.setComponent(i, k, swapped);
+      }
+    }
+    boneIndices.needsUpdate = true;
+  }
+  // Mirroring reverses triangle winding.  Reverse it back so front faces and
+  // any future back-face culling stay correct; the current material is
+  // DoubleSide, but the geometry should still be internally consistent.
+  if (mirrored.index) {
+    const indices = mirrored.index.array;
+    for (let i = 0; i + 2 < indices.length; i += 3) {
+      const tmp = indices[i + 1];
+      indices[i + 1] = indices[i + 2];
+      indices[i + 2] = tmp;
+    }
+    mirrored.index.needsUpdate = true;
+  }
+  mirrored.computeBoundingBox();
+  mirrored.computeBoundingSphere();
+  mirrored.userData.mirrored = true;
+  return mirrored;
+}
+
+function addMirroredMesh(originalMesh, geo, mat, skeletonBones, slotKey, skinnedParts) {
+  const mirrorGeo = buildMirroredGeometry(geo, skeletonBones);
+  const mirrorMesh = new THREE.Mesh(mirrorGeo, mat);
+  mirrorMesh.name = slotKey + '__mirror';
+  mirrorMesh.userData.slotKey = slotKey;
+  mirrorMesh.userData.mirrored = true;
+  mirrorMesh.frustumCulled = false;
+  mirrorMesh.castShadow = false;
+  mirrorMesh.receiveShadow = true;
+  mirrorMesh.position.copy(originalMesh.position);
+  mirrorMesh.rotation.copy(originalMesh.rotation);
+  mirrorMesh.scale.copy(originalMesh.scale);
+  outfitGroup.add(mirrorMesh);
+  if (skinnedParts) {
+    const part = {
+      mesh: mirrorMesh,
+      geo: mirrorGeo,
+      mat,
+      skeletonBones,
+      boneToAnim: null,
+      slotKey,
+    };
+    if (animState.pack) part.boneToAnim = buildBoneMapping(skeletonBones, animState.pack);
+    skinnedParts.push(part);
+  }
+  return mirrorMesh;
+}
+
 /* ---------- 穿戴偏移（第三个 HTML 的规则） ---------- */
 // TGC 数据中 |x|≥0.9 或 |y|≥0.9 的偏移是无效占位（如颈饰的 wing=[1,1,1]），
 // 直接忽略，否则斗篷会被错误移位（偶发错位的根因）。
@@ -664,8 +754,12 @@ async function buildOutfit() {
           );
         }
         applyWearOffsets(mesh, item);
+        mesh.userData.slotKey = slotKey;
         group.add(mesh);
-        if (canSkin) skinned.push({ mesh, geo, mat, skeletonBones: data.skeletonBones, boneToAnim: null });
+        if (item.mirrorX) {
+          addMirroredMesh(mesh, geo, mat, data.skeletonBones, slotKey, canSkin ? skinned : null);
+        }
+        if (canSkin) skinned.push({ mesh, geo, mat, skeletonBones: data.skeletonBones, boneToAnim: null, slotKey });
       } catch (e) {
         console.warn(tr('error.partLoad', { slot: slotKey, name: item.name }), e);
       }
@@ -912,6 +1006,7 @@ function rebuildShadow() {
       sgeo.setIndex(new THREE.BufferAttribute(part.geo.index.array, 1));
     }
     const smesh = new THREE.Mesh(sgeo, shadowMat);
+    smesh.userData.shadowStandIn = true;
     smesh.castShadow = true;
     smesh.position.copy(part.mesh.position);
     smesh.scale.copy(part.mesh.scale);
@@ -927,6 +1022,7 @@ function rebuildShadow() {
     sgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(child.geometry.attributes.position.array), 3));
     if (child.geometry.index) sgeo.setIndex(new THREE.BufferAttribute(child.geometry.index.array, 1));
     const smesh = new THREE.Mesh(sgeo, shadowMat);
+    smesh.userData.shadowStandIn = true;
     smesh.castShadow = true;
     smesh.position.copy(child.position);
     smesh.scale.copy(child.scale);
@@ -939,16 +1035,35 @@ function rebuildShadow() {
 
 /* 移除单个部件（仅删场景与部件表，不触碰换装动作） */
 function removePart(slotKey) {
-  const oldMesh = outfitGroup.getObjectByName(slotKey);
-  if (oldMesh) {
+  const oldMeshes = outfitGroup
+    ? outfitGroup.children.filter(o => o.userData && o.userData.slotKey === slotKey)
+    : [];
+  const disposedMaterials = new Set();
+  for (const oldMesh of oldMeshes) {
     outfitGroup.remove(oldMesh);
     if (oldMesh.geometry) oldMesh.geometry.dispose();
     const m = oldMesh.material;
-    if (Array.isArray(m)) m.forEach(x => x && x.dispose && x.dispose());
-    else if (m && m.dispose) m.dispose();
+    const materials = Array.isArray(m) ? m : [m];
+    for (const material of materials) {
+      if (material && !disposedMaterials.has(material)) {
+        disposedMaterials.add(material);
+        if (material.dispose) material.dispose();
+        if (
+          material.uniforms
+          && material.uniforms.uBoneTexture
+          && material.uniforms.uBoneTexture.value
+        ) {
+          material.uniforms.uBoneTexture.value.dispose();
+        }
+      }
+    }
   }
-  const si = animState.skinnedParts.findIndex(pp => pp.mesh.name === slotKey);
-  if (si >= 0) animState.skinnedParts.splice(si, 1);
+  animState.skinnedParts = animState.skinnedParts.filter(part => {
+    const partSlot = part.slotKey
+      || (part.mesh && part.mesh.userData && part.mesh.userData.slotKey)
+      || (part.mesh && part.mesh.name) || '';
+    return partSlot !== slotKey;
+  });
 }
 
 /* 单部件替换（不重建整个场景，不打断换装动作）。
@@ -996,9 +1111,13 @@ async function replacePart(slotKey, item) {
     );
   }
   applyWearOffsets(mesh, item);
+  mesh.userData.slotKey = slotKey;
   outfitGroup.add(mesh);
+  if (item.mirrorX) {
+    addMirroredMesh(mesh, geo, mat, data.skeletonBones, slotKey, canSkin ? animState.skinnedParts : null);
+  }
   if (canSkin) {
-    const part = { mesh, geo, mat, skeletonBones: data.skeletonBones, boneToAnim: null };
+    const part = { mesh, geo, mat, skeletonBones: data.skeletonBones, boneToAnim: null, slotKey };
     part.boneToAnim = buildBoneMapping(part.skeletonBones, animState.pack);
     animState.skinnedParts.push(part);
   }

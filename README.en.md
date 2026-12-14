@@ -51,6 +51,9 @@ npm run test:e2e
   (ready for Blender/3D tools); `PMX` exports an MMD PMX model with bones (zip).
 - **View:** ⟳ toggles rotation, ◎ resets the view, ⛶ toggles portrait/landscape;
   drag to rotate, scroll to zoom, right-drag to pan.
+- **Single-sided items:** the 7 `mirrorX` earrings/hats get mirrored geometry in
+  the browser, with skin weights remapped from left to right bones; both halves
+  are included in OBJ, skinned GLB and PMX exports.
 
 ## Data notes (updated 2026-09-09)
 - All icons were re-cropped from the **official vithai.xyz atlas
