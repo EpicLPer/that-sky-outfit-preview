@@ -40,6 +40,9 @@ npm run test:e2e
   shows 9 wearable categories.)
 - **Language:** switch between English / Deutsch / 中文 in the header. The choice
   is saved in `localStorage` and the `lang` URL parameter.
+- **Shading:** switch between the upstream **Project** look and the
+  reconstructed **In-game** character shading. The choice is saved in
+  `localStorage` and the `shading` URL parameter.
 - **Environment lighting:** the top 🌗 button cycles Dawn / Day / Afternoon /
   Night in-game lighting.
 - **Custom lighting:** the top ☀ button opens a panel for background colour,
@@ -70,7 +73,7 @@ SkyWardrobe/
 │  ├─ i18n.js          Language loading and static text replacement
 │  ├─ wardrobe.js      Main logic (categories/grid/wearing/search)
 │  ├─ mesh.js          Game .mesh decoder (LZ4 + skeleton)
-│  ├─ sky-core.js      Character build/materials/lighting
+│  ├─ sky-core.js      Character build/materials/lighting/shading
 │  ├─ exporter.js      OBJ/GLB/PMX export
 │  ├─ features.js      Lighting panel/category rail scroll/export bindings
 │  └─ three.min.js etc.

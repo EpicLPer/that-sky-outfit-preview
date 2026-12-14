@@ -64,6 +64,7 @@ uniform int uForceDesat;
   uniform int uColorOn;      // 全局上色开关：0=白模(仅光照)，1=正常贴图/颜色/染色
   uniform float uToneDesat;  // 整体轻微降饱和（0=不变），让色调更柔和不刺眼
   uniform vec3 uClayColor;   // 白模底色（浅灰黏土，避免纯白过曝顶死）
+  uniform int uShadingMode;  // 0 = project style, 1 = reconstructed in-game style
   // 输出编码：exposure 微调后做 linear→sRGB 显示编码。
   // 关键修复：之前只在采样端做 srgb2lin 却没在输出端编码回显示空间，
   // 导致暗部被线性值直接输出而黑死。参考 APP 靠 sRGB framebuffer 硬件编码抬亮暗部，
@@ -93,6 +94,16 @@ uniform int uForceDesat;
     if (uToneDesat <= 0.0) return c;
     float g = dot(c, vec3(0.2126, 0.7152, 0.0722));
     return mix(c, vec3(g), clamp(uToneDesat, 0.0, 1.0));
+  }
+  // Two documentation-backed looks:
+  //   project — the wardrobe project's original softly-lit studio material.
+  //   ingame  — the avatar path: a wrapped key-light ramp, cool fill and only
+  //             a trace of the wardrobe's specular/rim term. This is the
+  //             starting point for the actual Avatar shader port; it is kept
+  //             separate so the two looks can be compared directly.
+  vec3 shadeLit(vec3 base, vec3 lighting, vec3 gameLighting, vec3 gSpec) {
+    if (uShadingMode == 1) return base * gameLighting + gSpec * 0.18;
+    return toneDesat(base) * lighting + gSpec;
   }
   void main() {
     // 精确复现参考实现 _skyviewer_ref 的真实链路（关键：纹理是 SRGB8_ETC2，GPU 采样自动 sRGB→linear）：
@@ -133,12 +144,21 @@ uniform int uForceDesat;
     float NdotF = max(dot(N, normalize(-fillLight)), 0.0) * 0.3;
     vec3 fillC = uFill * NdotF;
     vec3 lighting = uAmbient + keyC + fillC;
+    // Wrapped key ramp for the in-game avatar look. The original Avatar shader
+    // is dominated by this soft directional ramp and sky fill; the project
+    // material additionally applies a studio specular/tonemap.
+    float skyMix = N.y * 0.5 + 0.5;
+    vec3 gameLighting = uAmbient * mix(0.78, 1.16, skyMix)
+      + uKey * smoothstep(0.06, 0.74, NdotL)
+      + fillC * 0.90;
     // ── 烘焙光照/AO（u_lightTex，用 uv1）──：门/石头"中间那光影"就是这层。
     // 真实 MeshSh 用 .x 调直射+高光、.y 调环境遮蔽；White 贴图(=1)时不改变光照。
     #ifdef USE_UV13
     if (uHasLightTex == 1) {
       vec2 ao = texture2D(uLightTex, vUv1).xy;
       lighting = uAmbient * ao.y + (keyC + fillC) * ao.x;
+      gameLighting = uAmbient * mix(0.78, 1.16, skyMix) * ao.y
+        + (uKey * smoothstep(0.06, 0.74, NdotL) + fillC * 0.90) * ao.x;
     }
     #endif
     // ── 镜面高光（Blinn-Phong）+ 菲涅尔边缘光 ──
@@ -185,7 +205,7 @@ uniform int uForceDesat;
     // 「原始颜色」开关：直接显示 ramp/贴图原色，不做 HSV 染色
     if (uForceDesat == 1) {
       if (alpha < uAlphaTest) discard;
-      vec3 lit0 = toneDesat(base) * lighting + gSpec;
+      vec3 lit0 = shadeLit(base, lighting, gameLighting, gSpec);
       lit0 += lit0 * uEmissive * (base * 0.8 + 0.2);
       vec3 col0 = softClip(lit0);
       if (uEmissive > 0.01) col0 += max(vec3(0.0), lit0 - 0.5) * uEmissive * 1.2;
@@ -216,7 +236,7 @@ uniform int uForceDesat;
     vec3 hsvColor = hsv2rgb(uBaseHsv);
     if (uHasColorOverride == 1) {
       if (alpha < uAlphaTest) discard;
-      vec3 lit0 = toneDesat(hsvColor) * lighting + gSpec;
+      vec3 lit0 = shadeLit(hsvColor, lighting, gameLighting, gSpec);
       lit0 += lit0 * uEmissive * (hsvColor * 0.8 + 0.2);
       vec3 col0 = softClip(lit0);
       if (uEmissive > 0.01) col0 += max(vec3(0.0), lit0 - 0.5) * uEmissive * 1.2;
@@ -247,7 +267,7 @@ uniform int uForceDesat;
       base = mix(base, vec3(g), clamp(uDesaturate, 0.0, 1.0));
     }
     if (alpha < uAlphaTest) discard;
-    vec3 lit0 = toneDesat(base) * lighting + gSpec;
+    vec3 lit0 = shadeLit(base, lighting, gameLighting, gSpec);
     lit0 += lit0 * uEmissive * (base * 0.8 + 0.2);
     vec3 col0 = softClip(lit0);
     if (uEmissive > 0.01) col0 += max(vec3(0.0), lit0 - 0.5) * uEmissive * 1.2;
@@ -412,6 +432,7 @@ function skyMaterial(opts) {
       uColorOn: { value: colorOn ? 1 : 0 },
       uToneDesat: { value: TONE_DESAT },
       uClayColor: { value: new THREE.Vector3(0.6, 0.6, 0.62) },
+      uShadingMode: { value: o.shadingMode === 'ingame' ? 1 : 0 },
       // 表面质感参数（按材质类型可覆盖，默认适度）：高光/锐度/边缘光/细节凹凸
       uSpecStrength: { value: o.specStrength != null ? o.specStrength : 0.08 },
       uShininess: { value: o.shininess != null ? o.shininess : 16.0 },
@@ -746,6 +767,7 @@ async function buildPartMaterial(def, skinning, boneCount, extra) {
   return skyMaterial({ color: 0xffffff, map: useMap, lightMap: o.lightMap && showTexture ? o.lightMap : null, side: THREE.DoubleSide, baseHsv: hsv.baseHsv, colorOverride: hsv.colorOverride, rampDye: dye, skinning: !!skinning, boneCount: boneCount || 0,
     emissive: o.emissive != null ? o.emissive : 0.0, opacity: o.opacity != null ? o.opacity : 1.0, transparent: !!o.transparent, depthWrite: o.depthWrite != null ? o.depthWrite : true, sparkle: !!o.sparkle,
     flowTrail: o.flowTrail, flowSpeed: o.flowSpeed, flowColor: o.flowColor, clothWave: o.clothWave,
+    shadingMode: o.shadingMode,
     ambient: CHAR_AMBIENT, key: CHAR_KEY, fill: CHAR_FILL });
 }
 

@@ -104,6 +104,20 @@ a { color: var(--wiki-focus); }
   padding-right: 2px;
 }
 .wiki-lang-pill select option { background: #1c2119; color: #e8e2d0; }
+.wiki-shading-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid rgba(255,210,130,.28);
+  background: rgba(255,190,80,.08);
+  border-radius: 99px;
+  padding: 2px 7px;
+}
+.wiki-shading-pill .wiki-shading-icon { font-size: 11px; opacity: .8; }
+.wiki-shading-pill select {
+  appearance: none; -webkit-appearance: none;
+  border: 0; background: transparent; color: var(--wiki-text);
+  font: inherit; font-size: 11px; cursor: pointer; outline: none;
+}
+.wiki-shading-pill select option { background: #1c2119; color: #e8e2d0; }
 
 /* Transient status message */
 .wiki-toast {
@@ -656,6 +670,13 @@ a { color: var(--wiki-focus); }
     <span class="wiki-stat-pill" id="statItems"><span data-i18n="stats.items">Items</span> <b id="catCount">…</b></span>
     <span class="wiki-stat-pill"><span data-i18n="stats.models">Models</span> <b>1029</b></span>
     <span class="wiki-stat-pill"><span data-i18n="stats.environment">Environment</span> <b id="envLabel" data-i18n="environment.day">Day</b></span>
+    <label class="wiki-shading-pill" data-i18n-title="shading.switchTitle" title="Switch between the project look and reconstructed in-game shading">
+      <span class="wiki-shading-icon" aria-hidden="true">◐</span>
+      <select id="shadingSelect" data-i18n-aria-label="shading.label" aria-label="Shading">
+        <option value="project" data-i18n="shading.project">Project</option>
+        <option value="ingame" data-i18n="shading.ingame">In-game</option>
+      </select>
+    </label>
     <label class="wiki-lang-pill" data-i18n-title="language.label" title="Language">
       <span class="wiki-lang-icon" aria-hidden="true">🌐</span>
       <select id="langSelect" data-i18n-aria-label="language.label" aria-label="Language">
@@ -722,8 +743,8 @@ a { color: var(--wiki-focus); }
 <script src="js/OrbitControls.js?v=20260909dj"></script>
 <script src="js/mesh.js?v=20260909dj"></script>
 <script src="js/tex.js?v=20260909dj"></script>
-<script src="js/sky-core.js?v=20261214a"></script>
-<script src="js/wardrobe.js?v=20261214a"></script>
+<script src="js/sky-core.js?v=20261214b"></script>
+<script src="js/wardrobe.js?v=20261214b"></script>
 <script src="js/exporter.js?v=20261214a"></script>
 <script src="js/pmx.js?v=20261214a"></script>
 <script src="js/features.js?v=20261214a"></script>

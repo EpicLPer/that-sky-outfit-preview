@@ -29,6 +29,7 @@ npm run test:e2e
 ## 功能
 - **换装**：右侧 10 个分类 → 点击物品即穿戴到 3D 角色上；搜索框可过滤物品；网格可滚动浏览完整分类。（当前页面已隐藏道具/家具分类，实际显示 9 个可穿戴分类。）
 - **语言**：顶部可切换 English / Deutsch / 中文；语言会保存在 `localStorage` 和 `lang` URL 参数中。
+- **着色**：可在上游的 **Project** 与还原的 **In-game** 角色着色之间切换；选择会保存在 `localStorage` 和 `shading` URL 参数中。
 - **环境光照**：顶部 🌗 切换 黎明/白天/午后/夜晚 四时段游戏内光影。
 - **自由光影**：顶部 ☀ 打开面板，可调 背景色/环境光/主光(颜色·强度·方位角·仰角)/补光，实时生效，可「同步当前预设」「重置」。
 - **导出**：顶部「OBJ」打包 model.obj+model.mtl+贴图(zip)；「GLB」导出含贴图的 glTF 二进制（当前姿态烘焙，可直接进 Blender/3D 软件）；「PMX」导出含骨骼的 MMD PMX(zip)。
@@ -48,7 +49,7 @@ SkyWardrobe/
 │  ├─ i18n.js          语言加载与静态文本替换
 │  ├─ wardrobe.js      主逻辑（分类/网格/穿戴/搜索）
 │  ├─ mesh.js          游戏 .mesh 解码（LZ4+骨骼）
-│  ├─ sky-core.js      角色构建/材质/光照
+│  ├─ sky-core.js      角色构建/材质/光照/着色
 │  ├─ exporter.js      OBJ/GLB/PMX 导出
 │  ├─ features.js      光影面板/分类栏横滚/导出绑定
 │  └─ three.min.js 等

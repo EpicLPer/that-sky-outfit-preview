@@ -19,6 +19,14 @@ const W = {
   visible: 72,
   search: '',
   envPreset: 'day',
+  shading: (() => {
+    try {
+      const requested = new URLSearchParams(location.search).get('shading');
+      if (requested === 'ingame' || requested === 'project') return requested;
+    } catch (_) { /* ignore */ }
+    try { return localStorage.getItem('sky-wardrobe-shading') === 'ingame' ? 'ingame' : 'project'; }
+    catch (_) { return 'project'; }
+  })(),
   spinning: true,
   buildToken: 0,
   atlasMode: false,
@@ -203,7 +211,7 @@ async function buildPartFor(item, canSkin, boneCount, geo) {
   if (item.type === 'hair' && !/None/.test(itemName)) clothWave = 0.06;
   console.log('[MAT]', item.label, '| shader', sh, '| em', emissive, 'op', opacity, 'tr', transparent);
   // 注意：maskTex 是染色蒙版不是漫反射纹理，不可替代 diffuse（替代会让部分发型 UV 落到蒙版深色区变黑）。
-  return buildPartMaterial(def, canSkin, boneCount || 0, { lightMap, emissive, opacity, transparent, sparkle, flowTrail, flowSpeed, flowColor, clothWave, depthWrite: !transparent });
+  return buildPartMaterial(def, canSkin, boneCount || 0, { lightMap, emissive, opacity, transparent, sparkle, flowTrail, flowSpeed, flowColor, clothWave, depthWrite: !transparent, shadingMode: W.shading });
 }
 
 /* ---------- 穿戴偏移（第三个 HTML 的规则） ---------- */
@@ -1101,6 +1109,28 @@ function bindTools() {
   });
 }
 
+/* ---------- Shading mode ---------- */
+function applyShadingMode(mode, persist) {
+  W.shading = mode === 'ingame' ? 'ingame' : 'project';
+  if (persist !== false) {
+    try { localStorage.setItem('sky-wardrobe-shading', W.shading); } catch (_) { /* ignore */ }
+  }
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('shading', W.shading);
+    history.replaceState(null, '', url);
+  } catch (_) { /* history/URL may be restricted */ }
+  if (outfitGroup) {
+    outfitGroup.traverse(o => {
+      if (o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uShadingMode) {
+        o.material.uniforms.uShadingMode.value = W.shading === 'ingame' ? 1 : 0;
+      }
+    });
+  }
+  const select = $('#shadingSelect');
+  if (select) select.value = W.shading;
+}
+
 /* ---------- 语言切换 ---------- */
 function refreshLanguage() {
   if (!W.data) return;
@@ -1143,6 +1173,12 @@ async function init() {
     langSelect.addEventListener('change', () => { SkyI18n.setLang(langSelect.value); });
   }
   if (window.SkyI18n) SkyI18n.onChange(() => refreshLanguage());
+  const shadingSelect = $('#shadingSelect');
+  if (shadingSelect) {
+    shadingSelect.value = W.shading;
+    shadingSelect.addEventListener('change', () => applyShadingMode(shadingSelect.value));
+  }
+  applyShadingMode(W.shading, false);
   bindTools();
   tickFPS();
   bindGridScroll();
