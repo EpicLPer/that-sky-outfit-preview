@@ -16,6 +16,7 @@ const W = {
   data: null,            // outfitdefs.min.json（slots 数组）
   category: 'body',
   worn: {},              // slotKey -> item
+  outfitName: '',        // optional name stored in exported outfit codes
   visible: 72,
   search: '',
   envPreset: 'day',
@@ -842,6 +843,7 @@ function renderWornList() {
         const def = findDefaultItem('body');
         if (def) W.worn.body = def;
       }
+      notifyOutfitChanged();
       renderGrid();
       buildOutfit();
     });
@@ -1013,6 +1015,7 @@ async function applyPending() {
   if (slotKey === 'body' && (!item || item.none)) target = findDefaultItem('body');
   if (item && item.none) delete W.worn[slotKey];
   else W.worn[slotKey] = target;
+  notifyOutfitChanged();
   await replacePart(slotKey, target);
   rebuildShadow();
   renderWornList();
@@ -1029,10 +1032,105 @@ function resetOutfit(rebuild = true) {
   const hairSlot = W.data.slots.find(s => s.key === 'hair');
   const firstHair = hairSlot ? hairSlot.items.find(it => !it.none) : null;
   if (firstHair) W.worn.hair = firstHair;
+  W.outfitName = '';
+  notifyOutfitChanged();
   if (rebuild) {
     renderGrid();
     buildOutfit();
   }
+}
+
+/* ---------- 穿搭代码（导出 / 导入） ---------- */
+// 纯文本 JSON，按版本演进；只保存稳定的目录 ID（分类 key + 物品 name），
+// 不保存本地化名称，因此切换语言或改标签不会让旧代码失效。
+const OUTFIT_CODE_FORMAT = 'sky-outfit';
+const OUTFIT_CODE_VERSION = 1;
+const OUTFIT_NAME_MAX = 60;
+
+function notifyOutfitChanged() {
+  document.dispatchEvent(new CustomEvent('sky-outfit-changed'));
+}
+
+function outfitCodeError(key, vars) {
+  return new Error(tr(key, vars));
+}
+
+function normalizeOutfitName(value) {
+  return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, OUTFIT_NAME_MAX);
+}
+
+function buildOutfitCode() {
+  const items = {};
+  for (const cat of CAT_ORDER) {
+    const item = W.worn[cat.id];
+    if (item && !item.none && item.name) items[cat.id] = item.name;
+  }
+  const doc = {
+    format: OUTFIT_CODE_FORMAT,
+    version: OUTFIT_CODE_VERSION,
+  };
+  const name = normalizeOutfitName(W.outfitName);
+  if (name) doc.name = name;
+  doc.items = items;
+  return JSON.stringify(doc, null, 2);
+}
+
+// 完整校验后才返回 { items: { slotKey: item }, name }；任何错误都不会改动当前穿搭。
+function parseOutfitCode(text) {
+  const raw = String(text == null ? '' : text).trim();
+  if (!raw) throw outfitCodeError('share.error.empty');
+  let doc;
+  try {
+    doc = JSON.parse(raw);
+  } catch (_) {
+    throw outfitCodeError('share.error.invalid');
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || doc.format !== OUTFIT_CODE_FORMAT) {
+    throw outfitCodeError('share.error.invalid');
+  }
+  if (!Number.isInteger(doc.version) || doc.version < 1) {
+    throw outfitCodeError('share.error.invalid');
+  }
+  if (doc.version !== OUTFIT_CODE_VERSION) {
+    throw outfitCodeError('share.error.version', { version: doc.version });
+  }
+  if (!doc.items || typeof doc.items !== 'object' || Array.isArray(doc.items)) {
+    throw outfitCodeError('share.error.invalid');
+  }
+  let name = '';
+  if (Object.prototype.hasOwnProperty.call(doc, 'name')) {
+    if (typeof doc.name !== 'string') throw outfitCodeError('share.error.invalid');
+    name = normalizeOutfitName(doc.name);
+  }
+
+  const categories = new Map(CAT_ORDER.map(cat => [cat.id, cat]));
+  const resolved = {};
+  for (const [slotKey, itemName] of Object.entries(doc.items)) {
+    const cat = categories.get(slotKey);
+    if (!cat) throw outfitCodeError('share.error.slot', { slot: slotKey });
+    if (typeof itemName !== 'string' || !itemName) throw outfitCodeError('share.error.invalid');
+    const slot = W.data && W.data.slots.find(s => s.key === slotKey);
+    const item = slot && slot.items.find(it => it.name === itemName);
+    if (!item) throw outfitCodeError('share.error.item', { slot: tr(cat.labelKey), name: itemName });
+    if (!item.none) resolved[slotKey] = item;
+  }
+  if (!resolved.body) {
+    const def = findDefaultItem('body');
+    if (def) resolved.body = def;
+  }
+  return { items: resolved, name };
+}
+
+async function importOutfitCode(text) {
+  const parsed = parseOutfitCode(text);
+  W.pending = null;
+  W.lastSlot = undefined;
+  clearTimeout(W._dressUpTimer);
+  W.worn = parsed.items;
+  W.outfitName = parsed.name;
+  renderGrid();
+  notifyOutfitChanged();
+  await buildOutfit();
 }
 
 /* ---------- FPS 指示器 ---------- */

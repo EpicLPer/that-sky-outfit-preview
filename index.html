@@ -248,17 +248,20 @@ a { color: var(--wiki-focus); }
   box-shadow: 0 8px 30px rgba(0,0,0,.5);
   font-size: 12px;
 }
-.wiki-light-head {
+.wiki-light-head,
+.wiki-share-head {
   display: flex; align-items: center; justify-content: space-between;
   font-weight: 700; color: var(--wiki-text);
   margin-bottom: 8px; letter-spacing: .03em;
 }
-.wiki-light-close {
+.wiki-light-close,
+.wiki-share-close {
   width: 20px; height: 20px; line-height: 1;
   border: none; background: transparent; color: var(--wiki-muted);
   font-size: 15px; cursor: pointer; border-radius: 4px;
 }
-.wiki-light-close:hover { color: var(--wiki-text); background: rgba(232,226,208,.1); }
+.wiki-light-close:hover,
+.wiki-share-close:hover { color: var(--wiki-text); background: rgba(232,226,208,.1); }
 .wiki-light-row {
   display: flex; align-items: center; gap: 8px;
   margin-bottom: 7px;
@@ -280,7 +283,8 @@ a { color: var(--wiki-focus); }
 .wiki-light-actions {
   display: flex; gap: 6px; margin-top: 10px;
 }
-.wiki-light-btn {
+.wiki-light-btn,
+.wiki-share-btn {
   flex: 1; padding: 5px 0;
   border-radius: 4px;
   border: 1px solid rgba(232,226,208,.2);
@@ -288,7 +292,77 @@ a { color: var(--wiki-focus); }
   color: var(--wiki-text); font-size: 11px; cursor: pointer;
   transition: background .12s, border-color .12s;
 }
-.wiki-light-btn:hover { background: rgba(232,226,208,.14); border-color: rgba(232,226,208,.4); }
+.wiki-light-btn:hover,
+.wiki-share-btn:hover { background: rgba(232,226,208,.14); border-color: rgba(232,226,208,.4); }
+
+/* 穿搭代码面板（导出 / 导入） */
+.wiki-share-panel {
+  position: absolute; top: 54px; left: 10px;
+  width: min(360px, calc(100% - 20px));
+  z-index: 45;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--wiki-surface);
+  border: 1px solid rgba(232,226,208,.2);
+  border-radius: 6px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  font-size: 12px;
+}
+.wiki-share-panel[hidden],
+.wiki-share-panel [hidden] { display: none; }
+.wiki-share-head { margin-bottom: 0; }
+.wiki-share-name {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid rgba(232,226,208,.2);
+  border-radius: 4px;
+  background: rgba(242,235,216,.06);
+  color: var(--wiki-text);
+  font: 12px/1.4 inherit;
+  outline: none;
+}
+.wiki-share-name:focus { border-color: rgba(232,226,208,.45); }
+.wiki-share-name::placeholder { color: rgba(232,226,208,.42); }
+.wiki-share-text {
+  width: 100%; min-height: 150px; max-height: 42vh;
+  resize: vertical;
+  padding: 8px 9px;
+  border: 1px solid rgba(232,226,208,.2);
+  border-radius: 4px;
+  background: rgba(242,235,216,.06);
+  color: var(--wiki-text);
+  font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  outline: none;
+}
+.wiki-share-text:focus { border-color: rgba(232,226,208,.45); }
+.wiki-share-text::placeholder { color: rgba(232,226,208,.42); }
+.wiki-share-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wiki-share-btn { flex: 1 1 auto; padding: 5px 8px; }
+.wiki-share-btn--primary {
+  border-color: rgba(178,58,46,.65);
+  background: rgba(178,58,46,.25);
+}
+.wiki-share-btn--primary:hover {
+  background: rgba(178,58,46,.4);
+  border-color: rgba(178,58,46,.85);
+}
+.wiki-share-btn:disabled { opacity: .55; cursor: default; }
+.wiki-share-tabs { display: flex; gap: 6px; }
+.wiki-share-tab {
+  flex: 1; padding: 5px 0;
+  border-radius: 4px;
+  border: 1px solid rgba(232,226,208,.2);
+  background: transparent;
+  color: var(--wiki-muted);
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.wiki-share-tab:hover { color: var(--wiki-text); background: rgba(232,226,208,.08); }
+.wiki-share-tab.is-active {
+  color: var(--wiki-text);
+  border-color: rgba(232,226,208,.4);
+  background: rgba(232,226,208,.14);
+}
 
 .wiki-stage-hint {
   position: absolute; left: 12px; bottom: 10px;
@@ -635,9 +709,11 @@ a { color: var(--wiki-focus); }
   .wiki-icon-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
   .wiki-worn-list { max-height: 112px; overflow-y: auto; }
   .wiki-stage-hint { display: none; }
-  .wiki-stage-tools { top: 8px; left: 8px; gap: 4px; }
+  .wiki-stage-tools { top: 8px; left: 8px; right: 8px; gap: 3px; flex-wrap: wrap; }
+  .wiki-share-panel { top: 8px; left: 8px; right: 8px; width: auto; padding: 8px 10px 10px; }
+  .wiki-share-text { min-height: 110px; max-height: 32dvh; }
   .wiki-view-btn { width: 30px; height: 30px; font-size: 13px; }
-  .wiki-view-btn--label { width: auto; padding: 0 8px; font-size: 10px; }
+  .wiki-view-btn--label { width: auto; padding: 0 6px; font-size: 10px; }
   .wiki-stage-tools .wiki-view-btn--env,
   .wiki-stage-tools .wiki-view-btn--light { display: none; }
 }
@@ -685,6 +761,7 @@ a { color: var(--wiki-focus); }
           <button id="btnExportObj" class="wiki-view-btn wiki-view-btn--label" data-i18n="toolbar.exportObjShort" data-i18n-title="toolbar.exportObj" title="Export current outfit as OBJ (textures, zip)">OBJ</button>
           <button id="btnExportGlb" class="wiki-view-btn wiki-view-btn--label" data-i18n="toolbar.exportGlbShort" data-i18n-title="toolbar.exportGlb" title="Export current outfit as skinned GLB (current pose, editable)">GLB</button>
           <button id="btnExportPmx" class="wiki-view-btn wiki-view-btn--label" data-i18n="toolbar.exportPmxShort" data-i18n-title="toolbar.exportPmx" title="Export current outfit as MMD PMX (bones, zip)">PMX</button>
+          <button id="btnOutfitCode" class="wiki-view-btn wiki-view-btn--label" data-i18n="toolbar.outfitCodeShort" data-i18n-title="toolbar.outfitCode" title="Export or import an outfit">Export/Import</button>
         </div>
         <div class="wiki-stage-hint" data-i18n="stage.hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
         <div class="wiki-viewport-loading">
@@ -713,6 +790,31 @@ a { color: var(--wiki-focus); }
       <!-- 手机端：面板隐藏后的展开按钮 -->
       <button id="btnShowPanel" class="wiki-btn-show-panel" data-i18n-title="panel.show" title="Open wardrobe"><img src="icons/UiOutfitPropHarp_100.png" alt=""> <span data-i18n="panel.wardrobe">Wardrobe</span></button>
 
+      <!-- 穿搭代码面板（导出 / 导入） -->
+      <div id="outfitSharePanel" class="wiki-share-panel" hidden>
+        <div class="wiki-share-head">
+          <span data-i18n="share.title">Outfit code</span>
+          <button id="btnShareClose" class="wiki-share-close" type="button" data-i18n-title="share.close" title="Close">×</button>
+        </div>
+        <div id="outfitShareExportFields">
+          <input id="outfitShareName" class="wiki-share-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" data-i18n-placeholder="share.namePlaceholder" data-i18n-aria-label="share.nameLabel" placeholder="Outfit name (optional)" aria-label="Outfit name">
+        </div>
+        <textarea id="outfitShareText" class="wiki-share-text" rows="10" readonly spellcheck="false" autocomplete="off" data-i18n-placeholder="share.placeholder" data-i18n-aria-label="share.title" placeholder="Paste an outfit code here, or open a file…" aria-label="Outfit code"></textarea>
+        <div id="outfitShareExportActions" class="wiki-share-actions">
+          <button id="btnShareCopy" class="wiki-share-btn" type="button" data-i18n="share.copy">Copy</button>
+          <button id="btnShareDownload" class="wiki-share-btn" type="button" data-i18n="share.download">Download</button>
+        </div>
+        <div id="outfitShareImportActions" class="wiki-share-actions" hidden>
+          <button id="btnShareOpenFile" class="wiki-share-btn" type="button" data-i18n="share.openFile">Open file…</button>
+          <button id="btnShareApply" class="wiki-share-btn wiki-share-btn--primary" type="button" data-i18n="share.apply">Apply</button>
+        </div>
+        <div class="wiki-share-tabs" role="tablist">
+          <button id="btnShareModeExport" class="wiki-share-tab is-active" type="button" role="tab" aria-selected="true" data-i18n="share.export">Export</button>
+          <button id="btnShareModeImport" class="wiki-share-tab" type="button" role="tab" aria-selected="false" data-i18n="share.import">Import</button>
+        </div>
+        <input id="outfitShareFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+      </div>
+
     </div>
   </section>
 </main>
@@ -723,9 +825,9 @@ a { color: var(--wiki-focus); }
 <script src="js/mesh.js?v=20260909dj"></script>
 <script src="js/tex.js?v=20260909dj"></script>
 <script src="js/sky-core.js?v=20261214a"></script>
-<script src="js/wardrobe.js?v=20261214a"></script>
+<script src="js/wardrobe.js?v=20261214b"></script>
 <script src="js/exporter.js?v=20261214a"></script>
 <script src="js/pmx.js?v=20261214a"></script>
-<script src="js/features.js?v=20261214a"></script>
+<script src="js/features.js?v=20261214b"></script>
 </body>
 </html>

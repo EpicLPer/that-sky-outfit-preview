@@ -51,6 +51,12 @@ npm run test:e2e
   (ready for Blender/3D tools); `PMX` exports an MMD PMX model with bones (zip).
 - **View:** ⟳ toggles rotation, ◎ resets the view, ⛶ toggles portrait/landscape;
   drag to rotate, scroll to zoom, right-drag to pan.
+- **Export / import outfits:** the toolbar's **Export/Import** button opens the
+  outfit code panel, switchable between **Export** and **Import**. Export shows a
+  versioned plain-text JSON code (catalog IDs, independent of the UI language)
+  that updates live as the outfit changes, with an optional outfit name, Copy and
+  Download (`sky-outfit.json`, or `sky-outfit-<name>.json` when named). Import
+  accepts a pasted code or file; click **Apply** to wear it.
 
 ## Data notes (updated 2026-09-09)
 - All icons were re-cropped from the **official vithai.xyz atlas
@@ -68,11 +74,11 @@ SkyWardrobe/
 ├─ README.en.md        English README
 ├─ js/
 │  ├─ i18n.js          Language loading and static text replacement
-│  ├─ wardrobe.js      Main logic (categories/grid/wearing/search)
+│  ├─ wardrobe.js      Main logic (categories/grid/wearing/search/outfit codes)
 │  ├─ mesh.js          Game .mesh decoder (LZ4 + skeleton)
 │  ├─ sky-core.js      Character build/materials/lighting
 │  ├─ exporter.js      OBJ/GLB/PMX export
-│  ├─ features.js      Lighting panel/category rail scroll/export bindings
+│  ├─ features.js      Lighting panel/outfit codes/category rail scroll/export bindings
 │  └─ three.min.js etc.
 ├─ data/
 │  ├─ outfitdefs.min.json   1,335 item definitions (name/icon/mesh/dye)
